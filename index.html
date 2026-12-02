@@ -171,8 +171,8 @@ function renderIntro() {
   box.append(el("p", null, "5つの質問に、選んで答えてください。今の気持ちを言葉にした「ひとこと」が出ます。1分くらいです。"));
   const c = el("div", "card");
   c.append(el("p", null, "診断ではありません。"));
-  c.append(el("p", "muted", "名前やメールは聞きません。書く欄もありません。"));
-  c.append(el("p", "muted", "選んだ内容は、誰のものか分からない形で、数としてだけ記録します。この診断をよくするために使います。"));
+  c.append(el("p", "muted", "個人が分かる情報は、聞きません。こちらでも、誰の答えかは分かりません。"));
+  c.append(el("p", "muted", "選んだ答えは、まとめて数えて、この診断の改善と、今後作るものの検討に使います。"));
   box.append(c);
   const b = el("button", "btn", "はじめる");
   b.addEventListener("click", () => go(0));

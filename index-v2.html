@@ -1,0 +1,310 @@
+<title>いまの気持ちを、ひとことにしてみる</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap">
+<style>
+/* 配色：静かな青緑のグレー＋深い青緑。やわらかい丸ゴシック。1画面1問で、ボタンを押して進む */
+:root {
+  --bg: #f2f5f4;
+  --surface: #ffffff;
+  --fg: #1f2b29;
+  --muted: #5d6c69;
+  --line: #d5dedb;
+  --accent: #2d6b66;
+  --accent-fg: #ffffff;
+  --accent-soft: #e1eeec;
+  --warn-bg: #fbf3e4;
+  --warn-fg: #5a4513;
+  --font: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111817; --surface: #19221f; --fg: #e4ecea; --muted: #9db0ac; --line: #2d3b38;
+    --accent: #7fc4bc; --accent-fg: #0c1513; --accent-soft: #1f322f;
+    --warn-bg: #2a2412; --warn-fg: #e6d6a8; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111817; --surface: #19221f; --fg: #e4ecea; --muted: #9db0ac; --line: #2d3b38;
+  --accent: #7fc4bc; --accent-fg: #0c1513; --accent-soft: #1f322f;
+  --warn-bg: #2a2412; --warn-fg: #e6d6a8; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font);
+  line-height: 1.8; font-size: 16px;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+h1 { font-size: 1.6rem; line-height: 1.4; margin: 0; font-weight: 700; text-wrap: balance; }
+h2 { font-size: 1.2rem; line-height: 1.5; margin: 0; font-weight: 700; text-wrap: balance; }
+p { margin: 0; }
+.muted { color: var(--muted); font-size: 0.9rem; line-height: 1.7; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.opts { display: flex; flex-direction: column; gap: 10px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.opt {
+  text-align: left; background: var(--surface); border: 1.5px solid var(--line);
+  border-radius: 12px; padding: 14px 16px; line-height: 1.6; min-height: 52px;
+}
+.opt:hover { border-color: var(--accent); }
+.opt:focus-visible, .btn:focus-visible, .link:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.opt.on { background: var(--accent-soft); border-color: var(--accent); }
+.btn { background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 999px; padding: 14px 24px; font-weight: 700; min-height: 52px; }
+.btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+.btn[disabled] { opacity: 0.45; cursor: default; }
+.link { background: none; border: 0; padding: 8px 0; color: var(--muted); text-decoration: underline; text-align: left; font-size: 0.9rem; }
+.dots { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 0.85rem; }
+.dot { width: 22px; height: 5px; border-radius: 3px; background: var(--line); }
+.dot.done { background: var(--accent); }
+.picked { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.picked li { background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; line-height: 1.6; }
+.picked .k { display: block; font-size: 0.78rem; color: var(--muted); letter-spacing: 0.04em; }
+.reading { font-size: 1.08rem; line-height: 1.9; font-weight: 500; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+.row .btn { flex: 1 1 100%; }
+.note { background: var(--warn-bg); color: var(--warn-fg); border-radius: 12px; padding: 14px 16px; font-size: 0.88rem; line-height: 1.8; }
+.note b { font-weight: 700; }
+footer { font-size: 0.8rem; color: var(--muted); line-height: 1.8; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .screen { animation: rise .25s ease-out; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}
+</style>
+
+<div class="wrap">
+  <main id="app" class="screen" aria-live="polite"></main>
+  <footer id="help" hidden>
+    <p>つらさが強い時は、こちらにも相談できます。<br>
+    よりそいホットライン：0120-279-338（24時間・無料）<br>
+    #いのちSOS：0120-061-338（24時間・無料）</p>
+  </footer>
+</div>
+
+<script>
+// ---- 設定：Googleフォームを作ったら、ここに入れる（空のままなら、送る欄は出ない） ----
+const AUTO = true;
+const FORM = { url: "https://docs.google.com/forms/d/e/1FAIpQLSf8zcl6gWv2bTyryRi11ZGkEbspDGD1EU5qBsqv0c580wwqWQ/viewform", entries: { q1:"entry.1408073113", q2:"entry.380420832", q3:"entry.435468693", q4:"entry.756232910", q5:"entry.1267367471", fit:"entry.1838229178" } };
+
+const QUESTIONS = [
+  { id: "q1", title: "今、いちばん近いのは？",
+    opts: ["落ち込んで、ぐるぐる考えている", "焦っている", "何かを我慢している感じがする", "何も感じない/よく分からない", "わりと落ち着いている", "満たされている", "前向きな気持ちがある"] },
+  { id: "q2", title: "今の気持ちを、どうしたい？",
+    opts: ["誰かに、最後まで聞いてもらいたい", "黙って、そばにいてもらいたい", "紙や、AIに、書き出して整理したい", "ひとりで、静かに過ごしたい", "次の一歩の、ヒントがほしい", "この状態を、続けたい", "よく分からない"] },
+  { id: "q3", title: "今、自分にかけている言葉は？",
+    opts: ["責める言葉", "急かす言葉", "なぐさめる言葉", "応援する言葉", "気合を入れる言葉", "特に、かけていない"] },
+  { id: "q4", title: "まわりには？",
+    opts: ["全部を話せる人がいる", "話せる人はいるけど、全部は話せない", "話したいけど、どう伝えればいいか分からない", "人には話せないけど、生成AIには話している", "話せる人がいない。ほしい", "話せる人がいない。今は、いらない", "今は、誰にも話したくない"] },
+  { id: "q5", title: "摂食障害の経験や、その傾向はありますか？",
+    sub: "これは、結果には使いません。自分で答える形で、診断ではありません。",
+    opts: ["今ある", "過去にあった", "あるかもしれない", "ない", "答えたくない"] }
+];
+
+// 結果の1行目に使う言い方（選んだ言葉を並べるだけ）
+// ---- ひとこと：選んだ言葉を並べず、全部を組み合わせて、1つの読みにする ----
+// Q1の気持ち → low（沈み・何も感じない）/ tense（焦り・我慢）/ ok（落ち着き・満たされ・前向き）
+const VAL = ["low", "tense", "tense", "low", "ok", "ok", "ok"];
+// Q3の自分への言葉 → harsh（責める・急かす）/ kind（なぐさめる・励ます）/ none
+const SELF = ["harsh", "harsh", "kind", "kind", "kind", "none"];
+const HEAD = {
+  low:   { harsh: "重たい気持ちの上に、自分を追い立てる力が働いて、動く余地が狭くなっているみたいだね。",
+           kind:  "重たい気持ちを抱えながらも、自分をいたわる力は、ちゃんと働いているみたいだね。",
+           none:  "重さを抱えたまま、自分に向ける力が、今は残っていないのかもしれないね。" },
+  tense: { harsh: "気が張っているところに、自分への厳しさが加わって、緩める場所がないんじゃない？",
+           kind:  "気が張っている中でも、自分を支える力を、なんとか保っているみたいだね。",
+           none:  "気が張りつめていて、自分をいたわる余裕まで、手が回っていないんじゃない？" },
+  ok:    { harsh: "気持ちは穏やかなのに、自分への見方だけが厳しくて、そこにずれがあるみたいだね。",
+           kind:  "穏やかさと、自分への優しさが、重なっているんだね。それは、自分で積み上げた状態だと思うよ。",
+           none:  "穏やかで、自分に力を入れていない、静かな状態なんだね。" }
+};
+const LINK = [
+  "話せる人がいることは、今の大きな支えになっているんだね。",
+  "話せる相手はいても、全部を預けるところまでは、まだ届いていないのかもしれないね。",
+  "話したい気持ちはあるのに、伝え方の形が見つからなくて、止まっているみたいだね。",
+  "人に向ける前の受け皿として、AIを使っているんだね。それは、今の気持ちの置き場所になっているんだと思うよ。",
+  "話せる相手を求める気持ちが先にあって、出会いが追いついていないのかもしれないね。",
+  "今は、人に頼らなくても、自分の中で整えられているんだね。",
+  "今は、人に向かう力を、いったんしまっているんだね。"
+];
+const NEED = [
+  "そのうえで、奥にあるのは、判断されずに受け止められたい、という気持ちだと思ったよ。",
+  "そのうえで、奥にあるのは、頑張って説明しなくても、ここにいていいと思える感じだと思ったよ。",
+  "そのうえで、奥にあるのは、頭の中が散らかっていて、まず形にして落ち着かせたい気持ちだと思ったよ。",
+  "そのうえで、奥にあるのは、人に合わせる力を、いったん休ませたい気持ちだと思ったよ。",
+  "そのうえで、奥にあるのは、動きたいのに、最初の一歩の形が見えていない、もどかしさだと思ったよ。",
+  "そのうえで、奥にあるのは、今のペースを守ることが、自分には大切だという感覚だと思ったよ。",
+  "そのうえで、奥にあるのは、気持ちを決めきれない疲れや、迷いだと思ったよ。決まらないまま来たことも、今の気持ちのひとつだね。"
+];
+function synth(q2) {
+  return HEAD[VAL[answers[0]]][SELF[answers[2]]] + LINK[answers[3]] + NEED[q2];
+}
+
+const app = document.getElementById("app");
+let step = -1;          // -1: 入口 / 0..4: 質問 / 5: 結果
+let answers = [null, null, null, null, null];
+let fit = null;         // 近かった？の答え（1回目だけ集計）
+let second = null;      // 違った時の、2回目の選択（集計しない）
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+function clear() { app.replaceChildren(); app.classList.remove("screen"); void app.offsetWidth; app.classList.add("screen"); }
+function go(n) { step = n; render(); window.scrollTo(0, 0); }
+
+function render() {
+  document.getElementById("help").hidden = step < 5;
+  clear();
+  if (step === -1) return renderIntro();
+  if (step <= 4) return renderQuestion(step);
+  renderResult();
+}
+
+function renderIntro() {
+  const box = el("div", "wrap");
+  box.style.gap = "20px";
+  box.append(el("h1", null, "いまの気持ちを、ひとことにしてみる"));
+  box.append(el("p", null, "5つの質問に、選んで答えてください。今の気持ちを言葉にした「ひとこと」が出ます。1分くらいです。"));
+  const c = el("div", "card");
+  c.append(el("p", null, "診断ではありません。"));
+  c.append(el("p", "muted", "個人が分かる情報は、聞きません。こちらでも、誰の答えかは分かりません。"));
+  c.append(el("p", "muted", "選んだ答えは、まとめて数えて、この診断の改善と、今後作るものの検討に使います。"));
+  box.append(c);
+  const b = el("button", "btn", "はじめる");
+  b.addEventListener("click", () => go(0));
+  box.append(b);
+  app.append(box);
+}
+
+function renderQuestion(i) {
+  const q = QUESTIONS[i];
+  const box = el("div", "wrap");
+  box.style.gap = "18px";
+  const dots = el("div", "dots");
+  QUESTIONS.forEach((_, k) => dots.append(el("span", "dot" + (k <= i ? " done" : ""))));
+  dots.append(el("span", null, (i + 1) + " / " + QUESTIONS.length));
+  box.append(dots);
+  box.append(el("h2", null, q.title));
+  if (q.sub) box.append(el("p", "muted", q.sub));
+  const list = el("div", "opts");
+  q.opts.forEach((label, k) => {
+    const b = el("button", "opt" + (answers[i] === k ? " on" : ""), label);
+    b.type = "button";
+    b.addEventListener("click", () => { answers[i] = k; go(i + 1); });
+    list.append(b);
+  });
+  box.append(list);
+  const back = el("button", "link", i === 0 ? "最初にもどる" : "ひとつ前にもどる");
+  back.addEventListener("click", () => go(i - 1));
+  box.append(back);
+  app.append(box);
+}
+
+
+let sent = false;
+function record() {
+  if (!AUTO || sent || answers.some(a => a == null)) return;
+  sent = true;
+  const labels = ["近い", "ちょっと違う", "全然違う"];
+  const e = FORM.entries, d = new FormData();
+  [0,1,2,3,4].forEach(i => d.append(e["q"+(i+1)], QUESTIONS[i].opts[answers[i]]));
+  if (fit != null) d.append(e.fit, labels[fit]);
+  const u = FORM.url.replace("/viewform", "/formResponse");
+  try { if (!(navigator.sendBeacon && navigator.sendBeacon(u, d))) fetch(u, { method: "POST", mode: "no-cors", body: d, keepalive: true }); } catch (x) {}
+}
+addEventListener("pagehide", record);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") record(); });
+
+function renderResult() {
+  const box = el("div", "wrap");
+  box.style.gap = "20px";
+  const c = el("div", "card");
+  c.append(el("p", "muted", "選んだ答えを、組み合わせて、言葉にすると"));
+  c.append(el("p", "reading", synth(answers[1])));
+  box.append(c);
+
+  const fitBox = el("div", "card");
+  fitBox.id = "fitbox";
+  box.append(fitBox);
+  renderFit(fitBox);
+
+  const kai = el("div", "card");
+  kai.append(el("p", "muted", "お知らせ"));
+  kai.append(el("p", null, "12/15〜1/4、「年末年始を、一緒に越える会」を開きます。無料・文字だけ・承認制です。募集は12/14までです。"));
+  const ka = el("a", "btn ghost", "くわしく見る・申し込む");
+  ka.href = "https://forms.gle/41KwZyDL9gvwPiqx6"; ka.target = "_blank"; ka.rel = "noopener";
+  ka.style.textAlign = "center"; ka.style.textDecoration = "none"; ka.style.display = "block";
+  kai.append(ka);
+  kai.append(el("p", "muted", "診断・治療ではありません。入るかどうかは、あなたが決めてください。"));
+  box.append(kai);
+
+  const again = el("button", "btn ghost", "もう1度、選びなおす");
+  again.addEventListener("click", () => { record(); sent = false; answers = [null, null, null, null, null]; fit = null; second = null; go(-1); });
+  box.append(again);
+  app.append(box);
+}
+
+function renderFit(host) {
+  host.replaceChildren();
+  if (fit == null) {
+    host.append(el("p", null, "この「ひとこと」は、近かった？"));
+    const row = el("div", "row");
+    ["近い", "ちょっと違う", "全然違う"].forEach((label, k) => {
+      const b = el("button", "btn ghost", label);
+      b.type = "button";
+      b.addEventListener("click", () => { fit = k; renderFit(host); if (fit === 0) record(); });
+      row.append(b);
+    });
+    host.append(row);
+    return;
+  }
+  if (fit === 0) {
+    host.append(el("p", null, "近かった、を押してくれて、ありがとう。"));
+  } else if (second == null) {
+    host.append(el("p", null, "違ったんだね。近いのは、どれ？"));
+    host.append(el("p", "muted", "もう1回だけ、選んでください。"));
+    const list = el("div", "opts");
+    QUESTIONS[1].opts.forEach((label, k) => {
+      if (k === answers[1]) return;
+      const b = el("button", "opt", label);
+      b.type = "button";
+      b.addEventListener("click", () => { second = k; renderFit(host); record(); });
+      list.append(b);
+    });
+    host.append(list);
+    return;
+  } else {
+    host.append(el("p", "muted", "それなら、読みの最後の所が、こう変わります"));
+    host.append(el("p", "reading", "それなら、" + NEED[second].replace("そのうえで、", "")));
+  }
+  const link = AUTO ? "" : sendLink();
+  if (link) {
+    host.append(el("p", "muted", "この選択を、名前なしで送ることもできます（任意）。押すと、別のページが開きます。送信は、そのページの「送信」を押した時だけです。"));
+    const a = el("a", "btn ghost", "匿名で送る（任意）");
+    a.href = link; a.target = "_blank"; a.rel = "noopener";
+    a.style.textAlign = "center"; a.style.textDecoration = "none"; a.style.display = "block";
+    host.append(a);
+  }
+}
+
+function sendLink() {
+  if (!FORM.url) return "";
+  const e = FORM.entries;
+  const labels = ["近い", "ちょっと違う", "全然違う"];
+  const params = [];
+  const put = (key, val) => { if (key) params.push(encodeURIComponent(key) + "=" + encodeURIComponent(val)); };
+  put(e.q1, QUESTIONS[0].opts[answers[0]]);
+  put(e.q2, QUESTIONS[1].opts[answers[1]]);
+  put(e.q3, QUESTIONS[2].opts[answers[2]]);
+  put(e.q4, QUESTIONS[3].opts[answers[3]]);
+  put(e.q5, QUESTIONS[4].opts[answers[4]]);
+  put(e.fit, labels[fit]);
+  return FORM.url + (FORM.url.indexOf("?") >= 0 ? "&" : "?") + "usp=pp_url&" + params.join("&");
+}
+
+render();
+</script>

@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>今日の1行</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap">
+<style>
+:root {
+  --bg: #fff6f4; --surface: #ffffff; --fg: #4a3b44; --muted: #7d6b73; --line: #f1d6dd;
+  --accent: #d9607b; --accent-fg: #ffffff; --accent-soft: #ffe6ec;
+  --warn-bg: #eaf4fb; --warn-fg: #3d5a73;
+  --font: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111817; --surface: #19221f; --fg: #e4ecea; --muted: #9db0ac; --line: #2d3b38;
+    --accent: #7fc4bc; --accent-fg: #0c1513; --accent-soft: #1f322f;
+    --warn-bg: #2a2412; --warn-fg: #e6d6a8; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111817; --surface: #19221f; --fg: #e4ecea; --muted: #9db0ac; --line: #2d3b38;
+  --accent: #7fc4bc; --accent-fg: #0c1513; --accent-soft: #1f322f;
+  --warn-bg: #2a2412; --warn-fg: #e6d6a8; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font); line-height: 1.8; font-size: 16px;
+  margin: 0; padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+h1 { font-size: 1.5rem; line-height: 1.4; margin: 0; font-weight: 700; }
+h2 { font-size: 1.15rem; line-height: 1.5; margin: 0; font-weight: 700; text-wrap: balance; }
+p { margin: 0; }
+.muted { color: var(--muted); font-size: 0.9rem; line-height: 1.7; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 22px; box-shadow: 0 6px 18px rgba(228,112,139,.12); display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.scale { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.num { background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px; min-height: 52px; font-size: 1.1rem; font-weight: 700; }
+.num:hover { border-color: var(--accent); }
+.num.on { background: var(--accent-soft); border-color: var(--accent); }
+.ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 0.8rem; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn { background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 999px; padding: 14px 24px; font-weight: 700; min-height: 52px; }
+.btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+.btn[disabled] { opacity: 0.45; cursor: default; }
+.link { background: none; border: 0; padding: 8px 0; color: var(--muted); text-decoration: underline; text-align: left; font-size: 0.92rem; }
+input[type=text], textarea {
+  font: inherit; width: 100%; background: var(--surface); color: var(--fg);
+  border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; line-height: 1.6;
+}
+textarea { min-height: 96px; resize: vertical; }
+.eg { color: var(--muted); font-size: 0.85rem; line-height: 1.7; }
+.dots { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 0.85rem; }
+.dot { width: 22px; height: 5px; border-radius: 3px; background: var(--line); }
+.dot.done { background: var(--accent); }
+.note { background: var(--warn-bg); color: var(--warn-fg); border-radius: 12px; padding: 14px 16px; font-size: 0.88rem; line-height: 1.8; }
+.row { display: flex; flex-direction: column; gap: 10px; }
+.chart { width: 100%; height: auto; display: block; }
+.legend { display: flex; gap: 16px; font-size: 0.85rem; color: var(--muted); flex-wrap: wrap; }
+.sw { display: inline-block; width: 14px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.hist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hist li { background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; line-height: 1.6; font-size: 0.92rem; }
+.hist .k { display: block; font-size: 0.78rem; color: var(--muted); }
+footer { font-size: 0.8rem; color: var(--muted); line-height: 1.8; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+
+  <!-- はじめに（初回のみ） -->
+  <section id="s-intro" hidden class="card">
+    <h1>今日の1行</h1>
+    <p>毎日、1日をふり返って、気分と一言を置いていく場所です。1日1〜3分です。</p>
+    <p class="muted">何のため？自分がどんな時に気持ちが上がりやすく、どんな時に下がりやすいか。その傾向を知ることで、自分のことを掴みやすくなります。上がる場面に気づいたり、下がる場面に備えたりする手がかりになるかもしれません。「なりたい自分」に向かう途中の、つまずきやすい場面にも、気づくきっかけになります。</p>
+    <p class="muted">診断ではありません。選んだ・書いたことは、運営だけが見ます。ほかの参加者には見えません。</p>
+    <p class="muted">オープンチャットでの、お名前を入れてください。運営が、誰の記録か分かるようにするためです。本名やメールアドレスは聞きません。</p>
+    <input type="text" id="nick" maxlength="20" placeholder="オープンチャットでのお名前" aria-label="オープンチャットでのお名前" autocomplete="off">
+    <p class="muted" id="nick-warn" hidden>お名前を入れてください。</p>
+    <button class="btn" id="intro-go">はじめる</button>
+    <!-- 運営メモ：AIを返事の下書きに使うかは未決。決めたらここに1行足す。 -->
+  </section>
+
+  <!-- ホーム -->
+  <section id="s-home" hidden class="card">
+    <h1>今日の1行</h1>
+    <p id="home-hello" class="muted"></p>
+    <button class="btn" id="home-write">今日を書く</button>
+    <button class="btn ghost" id="home-trend">これまでの傾向を見る</button>
+    <button class="link" id="home-nick">お名前を間違えた時は、ここから直せます</button>
+  </section>
+
+  <!-- 質問（1画面1問） -->
+  <section id="s-q" hidden class="card">
+    <div class="dots" id="dots" aria-hidden="true"></div>
+    <h2 id="q-title"></h2>
+    <div id="q-body" class="row"></div>
+    <div class="row">
+      <button class="btn" id="q-next" disabled>次へ</button>
+      <button class="link" id="q-pass">なし・分からない</button>
+      <button class="link" id="q-back">もどる</button>
+    </div>
+  </section>
+
+  <!-- 完了 -->
+  <section id="s-done" hidden class="card">
+    <h2 id="done-title">置きました</h2>
+    <p id="done-msg"></p>
+    <p class="muted">書けた日も、書けなかった日も、どちらも大丈夫です。</p>
+    <button class="btn" id="done-trend">これまでの傾向を見る</button>
+    <button class="btn ghost" id="done-home">もどる</button>
+  </section>
+
+  <!-- 傾向 -->
+  <section id="s-trend" hidden class="card">
+    <h2>これまでの傾向</h2>
+    <p class="muted" id="trend-lead"></p>
+    <div id="trend-chart"></div>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--accent)"></span>気分の平均</span>
+      <span><span class="sw" style="background:#c08a2e"></span>進んだ実感</span>
+    </div>
+    <ul class="hist" id="trend-list"></ul>
+    <p class="note">これは、書いた数字と言葉をならべただけで、診断ではありません。何が原因かまでは、これだけでは分かりません。</p>
+    <button class="btn ghost" id="trend-home">もどる</button>
+  </section>
+
+  <footer>この画面は、運営がお渡しした記録用のページです。端末の中にも、記録が残ります（ブラウザの履歴を消すと、この画面の傾向は消えます）。</footer>
+</div>
+
+<script>
+// ---- 設定（運営が書き換える所）----
+var FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLScxktX6HJn7uRpK6NyxTRXW3T_TdQ1o90th73C27vrfTOe_Eg/formResponse";     // 例: https://docs.google.com/forms/d/e/XXXX/formResponse （空のあいだは送信しない）
+var ENTRY = { nick: "entry.1110535579", mood: "entry.2114681781", plus: "entry.612052950", minus: "entry.1161177612", prog: "entry.639770771", day: "" }; // entry.12345 の形で入れる
+var START_DATE = "";   // 3週間の初日 例 2026-12-15（空なら、最初に書いた日から数える）
+
+// ---- ストレージ（使えなくても動く）----
+var mem = {};
+function lsGet(k) { try { var v = localStorage.getItem(k); return v === null ? (mem[k] || null) : v; } catch (e) { return mem[k] || null; } }
+function lsSet(k, v) { mem[k] = v; try { localStorage.setItem(k, v); } catch (e) {} }
+
+var QS = [
+  { key: "mood", type: "scale", title: "今日1日を平均すると、気分は？",
+    lo: "0 とても悪い", hi: "5 とても良い" },
+  { key: "plus", type: "text", title: "今日のプラスの感情",
+    eg: "思ったままで大丈夫です。例：ほっとした／嬉しい／楽しい／悪くなかった／少し楽だった。自分の言葉でも。何があった時かも書けると◎（例：夕方、1人でお茶を飲んだ時）。ない日は「なし」で大丈夫です。" },
+  { key: "minus", type: "text", title: "今日のマイナスな感情",
+    eg: "安心して書いてください。例：不安／イライラ／さびしい／疲れた／しんどい。自分の言葉でも。何があった時かも書けると◎（例：夜、1人になった時）。ない日は「なし」で大丈夫です。" },
+  { key: "prog", type: "scale", title: "自分で決めた目標に向けて、今日、少しでも進んだ感じは？",
+    lo: "0 全くない", hi: "5 とてもある",
+    eg: "例：目標に関係することを、1つやった／考えた／準備した。目標がまだ決まっていない日は、「なし」で大丈夫です。" }
+];
+
+var $ = function (id) { return document.getElementById(id); };
+var screens = ["s-intro", "s-home", "s-q", "s-done", "s-trend"];
+function show(id) { screens.forEach(function (s) { $(s).hidden = (s !== id); }); window.scrollTo(0, 0); }
+
+var nick = lsGet("kiroku_nick") || "";
+var hist = []; try { hist = JSON.parse(lsGet("kiroku_hist") || "[]"); } catch (e) { hist = []; }
+var cur = { i: 0, ans: {} };
+
+function today() {
+  var d = new Date(); var m = ("0" + (d.getMonth() + 1)).slice(-2); var dd = ("0" + d.getDate()).slice(-2);
+  return d.getFullYear() + "-" + m + "-" + dd;
+}
+function dayNo() {
+  var start = START_DATE || (hist.length ? hist[0].date : today());
+  var a = new Date(start + "T00:00:00"), b = new Date(today() + "T00:00:00");
+  return Math.max(1, Math.round((b - a) / 86400000) + 1);
+}
+
+function home() {
+  $("home-hello").textContent = nick + " さん。" + (hist.length ? "これまでに " + uniqDays() + " 日分、置いています。" : "書ける日だけで大丈夫です。");
+  show("s-home");
+}
+function uniqDays() { var s = {}; hist.forEach(function (h) { s[h.date] = 1; }); return Object.keys(s).length; }
+
+$("intro-go").onclick = function () {
+  var v = $("nick").value.trim();
+  if (!v) { $("nick-warn").hidden = false; return; }
+  nick = v; lsSet("kiroku_nick", nick); home();
+};
+$("home-nick").onclick = function () { $("nick").value = nick; show("s-intro"); };
+$("home-write").onclick = function () { cur = { i: 0, ans: {} }; renderQ(); show("s-q"); };
+$("home-trend").onclick = trend;
+$("done-trend").onclick = trend;
+$("done-home").onclick = home;
+$("trend-home").onclick = home;
+
+function renderQ() {
+  var q = QS[cur.i];
+  var dots = "";
+  QS.forEach(function (_, k) { dots += '<span class="dot' + (k <= cur.i ? " done" : "") + '"></span>'; });
+  $("dots").innerHTML = dots + "<span>" + (cur.i + 1) + " / " + QS.length + "</span>";
+  $("q-title").textContent = q.title;
+  var body = $("q-body"); body.innerHTML = "";
+  var val = cur.ans[q.key];
+  if (q.type === "scale") {
+    var sc = document.createElement("div"); sc.className = "scale";
+    for (var n = 0; n <= 5; n++) {
+      (function (n) {
+        var b = document.createElement("button"); b.className = "num" + (val === n ? " on" : ""); b.textContent = n;
+        b.setAttribute("aria-label", n + "");
+        b.onclick = function () { cur.ans[q.key] = n; renderQ(); };
+        sc.appendChild(b);
+      })(n);
+    }
+    body.appendChild(sc);
+    var ends = document.createElement("div"); ends.className = "ends";
+    ends.innerHTML = "<span>" + q.lo + "</span><span>" + q.hi + "</span>"; body.appendChild(ends);
+  } else {
+    var ta = document.createElement("textarea"); ta.value = (typeof val === "string") ? val : "";
+    ta.setAttribute("aria-label", q.title); ta.maxLength = 300;
+    ta.oninput = function () { cur.ans[q.key] = ta.value; $("q-next").disabled = !ta.value.trim(); };
+    body.appendChild(ta);
+  }
+  if (q.eg) { var e = document.createElement("p"); e.className = "eg"; e.textContent = q.eg; body.appendChild(e); }
+  var has = (q.type === "scale") ? (typeof val === "number") : !!(typeof val === "string" && val.trim());
+  $("q-next").disabled = !has;
+  $("q-next").textContent = (cur.i === QS.length - 1) ? "置く" : "次へ";
+  $("q-back").hidden = false;
+}
+function advance() {
+  if (cur.i < QS.length - 1) { cur.i++; renderQ(); } else { finish(); }
+}
+$("q-next").onclick = advance;
+$("q-pass").onclick = function () { cur.ans[QS[cur.i].key] = null; advance(); };
+$("q-back").onclick = function () { if (cur.i === 0) { home(); } else { cur.i--; renderQ(); } };
+
+function finish() {
+  var rec = { date: today(), mood: cur.ans.mood, plus: cur.ans.plus, minus: cur.ans.minus, prog: cur.ans.prog };
+  ["mood", "plus", "minus", "prog"].forEach(function (k) { if (typeof rec[k] === "undefined") rec[k] = null; });
+  hist.push(rec); lsSet("kiroku_hist", JSON.stringify(hist));
+  send(rec);
+  var answered = ["mood", "plus", "minus", "prog"].filter(function (k) { return rec[k] !== null && rec[k] !== ""; }).length;
+  $("done-title").textContent = dayNo() + "日目、置きました";
+  $("done-msg").textContent = answered === 0
+    ? "今日は、答えのない日でした。それも、今日の記録です。"
+    : "今日のぶんを置きました。毎朝、チャットで、前の日のまとめが届きます。";
+  show("s-done");
+}
+
+function send(rec) {
+  if (!FORM_URL) return;
+  var fd = new FormData();
+  var put = function (k, v) { if (ENTRY[k]) fd.append(ENTRY[k], v === null || typeof v === "undefined" ? "" : String(v)); };
+  put("nick", nick); put("mood", rec.mood); put("plus", rec.plus); put("minus", rec.minus); put("prog", rec.prog); put("day", rec.date);
+  try {
+    if (!(navigator.sendBeacon && navigator.sendBeacon(FORM_URL, fd))) throw 0;
+  } catch (e) {
+    try { fetch(FORM_URL, { method: "POST", mode: "no-cors", body: fd }); } catch (e2) {}
+  }
+}
+
+// ---- 傾向 ----
+function lastPerDay() {
+  var m = {}; hist.forEach(function (h) { m[h.date] = h; });
+  return Object.keys(m).sort().map(function (k) { return m[k]; });
+}
+function trend() {
+  var days = lastPerDay();
+  var lead = $("trend-lead");
+  if (!days.length) { lead.textContent = "まだ記録がありません。1日ぶん置くと、ここに出ます。"; $("trend-chart").innerHTML = ""; $("trend-list").innerHTML = ""; show("s-trend"); return; }
+  var moods = days.filter(function (d) { return typeof d.mood === "number"; });
+  var avg = moods.length ? (moods.reduce(function (a, d) { return a + d.mood; }, 0) / moods.length).toFixed(1) : null;
+  lead.textContent = days.length + "日ぶん置いています。" + (avg !== null ? "気分の平均は " + avg + " です。" : "");
+  $("trend-chart").innerHTML = chart(days);
+  var hi = moods.slice().sort(function (a, b) { return b.mood - a.mood; })[0];
+  var lo = moods.slice().sort(function (a, b) { return a.mood - b.mood; })[0];
+  var ul = $("trend-list"); ul.innerHTML = "";
+  function item(label, d) {
+    if (!d) return;
+    var li = document.createElement("li");
+    var k = document.createElement("span"); k.className = "k"; k.textContent = label + "（" + d.date + "・気分 " + d.mood + "）";
+    li.appendChild(k);
+    var t = [];
+    if (d.plus) t.push("プラス：" + d.plus);
+    if (d.minus) t.push("マイナス：" + d.minus);
+    li.appendChild(document.createTextNode(t.length ? t.join(" ／ ") : "書き込みなし"));
+    ul.appendChild(li);
+  }
+  if (hi && lo && hi.date !== lo.date) { item("いちばん気分が高かった日", hi); item("いちばん気分が低かった日", lo); }
+  else if (hi) { item("気分を書いた日", hi); }
+  show("s-trend");
+}
+function chart(days) {
+  var W = 460, H = 200, L = 28, R = 10, T = 12, B = 26;
+  var n = days.length, iw = W - L - R, ih = H - T - B;
+  var x = function (i) { return L + (n === 1 ? iw / 2 : (iw * i) / (n - 1)); };
+  var y = function (v) { return T + ih - (ih * v) / 5; };
+  var s = '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="気分と進んだ実感の推移">';
+  for (var g = 0; g <= 5; g++) {
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(g) + '" y2="' + y(g) + '" stroke="var(--line)" stroke-width="1"/>';
+    s += '<text x="' + (L - 6) + '" y="' + (y(g) + 4) + '" font-size="11" text-anchor="end" fill="var(--muted)">' + g + "</text>";
+  }
+  function line(key, color) {
+    var pts = [], dots = "";
+    days.forEach(function (d, i) { if (typeof d[key] === "number") { pts.push(x(i) + "," + y(d[key])); dots += '<circle cx="' + x(i) + '" cy="' + y(d[key]) + '" r="3.5" fill="' + color + '"/>'; } });
+    var path = pts.length > 1 ? '<polyline fill="none" stroke="' + color + '" stroke-width="2" points="' + pts.join(" ") + '"/>' : "";
+    return path + dots;
+  }
+  s += line("mood", "var(--accent)") + line("prog", "#c08a2e");
+  var step = Math.max(1, Math.ceil(n / 6));
+  days.forEach(function (d, i) { if (i % step === 0 || i === n - 1) s += '<text x="' + x(i) + '" y="' + (H - 8) + '" font-size="10.5" text-anchor="middle" fill="var(--muted)">' + d.date.slice(5).replace("-", "/") + "</text>"; });
+  return s + "</svg>";
+}
+
+// ---- 起動 ----
+if (nick) { home(); } else { show("s-intro"); }
+</script>
+</body>
+</html>

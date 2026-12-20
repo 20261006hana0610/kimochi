@@ -136,7 +136,7 @@ footer { font-size: 0.8rem; color: var(--muted); line-height: 1.8; }
 <script>
 // ---- 設定（運営が書き換える所）----
 var FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLScxktX6HJn7uRpK6NyxTRXW3T_TdQ1o90th73C27vrfTOe_Eg/formResponse";     // 例: https://docs.google.com/forms/d/e/XXXX/formResponse （空のあいだは送信しない）
-var ENTRY = { nick: "entry.1110535579", mood: "entry.2114681781", plus: "entry.612052950", minus: "entry.1161177612", prog: "entry.639770771", day: "" }; // entry.12345 の形で入れる
+var ENTRY = { nick: "entry.1110535579", mood: "entry.2114681781", plus: "entry.612052950", minus: "entry.1161177612", prog: "entry.639770771", msg: "entry.398536791", day: "" }; // msg：Googleフォームに「カエデ キイに伝えたい事」の段落欄を足したら、その entry.数字 をここに入れる（空のあいだは送らない） // entry.12345 の形で入れる
 var START_DATE = "";   // 3週間の初日 例 2026-12-15（空なら、最初に書いた日から数える）
 
 // ---- ストレージ（使えなくても動く）----
@@ -153,7 +153,9 @@ var QS = [
     eg: "「どんな場面で、どんな気持ちになったか」を、1行で書いてください。例：夜、1人になった時、不安になった。／作業中に呼ばれて、イライラした。ない日は「なし」で大丈夫です。" },
   { key: "prog", type: "scale", title: "自分で決めた目標に向けて、今日、少しでも進んだ感じは？",
     lo: "0 全くない", hi: "5 とてもある",
-    eg: "例：目標に関係することを、1つやった／考えた／準備した。目標がまだ決まっていない日は、「なし」で大丈夫です。" }
+    eg: "例：目標に関係することを、1つやった／考えた／準備した。目標がまだ決まっていない日は、「なし」で大丈夫です。" },
+  { key: "msg", type: "text", title: "カエデ キイに伝えたい事（任意）",
+    eg: "何かある時や、キイから質問が投げかけられた時に、書いてもらえると嬉しいです。ご意見をいただき、やり方を変えていけたらなと思っています。直接のお返事は、少人数なので、できる場合とできない場合があります。書かない日は、そのままで大丈夫です。" }
 ];
 
 var $ = function (id) { return document.getElementById(id); };
@@ -233,8 +235,8 @@ $("q-pass").onclick = function () { cur.ans[QS[cur.i].key] = null; advance(); };
 $("q-back").onclick = function () { if (cur.i === 0) { home(); } else { cur.i--; renderQ(); } };
 
 function finish() {
-  var rec = { date: today(), mood: cur.ans.mood, plus: cur.ans.plus, minus: cur.ans.minus, prog: cur.ans.prog };
-  ["mood", "plus", "minus", "prog"].forEach(function (k) { if (typeof rec[k] === "undefined") rec[k] = null; });
+  var rec = { date: today(), mood: cur.ans.mood, plus: cur.ans.plus, minus: cur.ans.minus, prog: cur.ans.prog, msg: cur.ans.msg };
+  ["mood", "plus", "minus", "prog", "msg"].forEach(function (k) { if (typeof rec[k] === "undefined") rec[k] = null; });
   hist.push(rec); lsSet("kiroku_hist", JSON.stringify(hist));
   send(rec);
   var answered = ["mood", "plus", "minus", "prog"].filter(function (k) { return rec[k] !== null && rec[k] !== ""; }).length;
@@ -249,7 +251,7 @@ function send(rec) {
   if (!FORM_URL) return;
   var fd = new FormData();
   var put = function (k, v) { if (ENTRY[k]) fd.append(ENTRY[k], v === null || typeof v === "undefined" ? "" : String(v)); };
-  put("nick", nick); put("mood", rec.mood); put("plus", rec.plus); put("minus", rec.minus); put("prog", rec.prog); put("day", rec.date);
+  put("nick", nick); put("mood", rec.mood); put("plus", rec.plus); put("minus", rec.minus); put("prog", rec.prog); put("msg", rec.msg); put("day", rec.date);
   try {
     if (!(navigator.sendBeacon && navigator.sendBeacon(FORM_URL, fd))) throw 0;
   } catch (e) {

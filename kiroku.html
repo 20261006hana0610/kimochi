@@ -54,7 +54,7 @@ input[type=text], textarea {
   border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; line-height: 1.6;
 }
 textarea { min-height: 96px; resize: vertical; }
-.eg { color: var(--muted); font-size: 0.85rem; line-height: 1.7; }
+.eg { color: var(--muted); font-size: 0.85rem; line-height: 1.7; white-space: pre-line; }
 .dots { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 0.85rem; }
 .dot { width: 22px; height: 5px; border-radius: 3px; background: var(--line); }
 .dot.done { background: var(--accent); }
@@ -136,7 +136,7 @@ footer { font-size: 0.8rem; color: var(--muted); line-height: 1.8; }
 <script>
 // ---- 設定（運営が書き換える所）----
 var FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLScxktX6HJn7uRpK6NyxTRXW3T_TdQ1o90th73C27vrfTOe_Eg/formResponse";     // 例: https://docs.google.com/forms/d/e/XXXX/formResponse （空のあいだは送信しない）
-var ENTRY = { nick: "entry.1110535579", mood: "entry.2114681781", plus: "entry.612052950", minus: "entry.1161177612", prog: "entry.639770771", msg: "entry.398536791", day: "" }; // msg：Googleフォームに「カエデ キイに伝えたい事」の段落欄を足したら、その entry.数字 をここに入れる（空のあいだは送らない） // entry.12345 の形で入れる
+var ENTRY = { nick: "entry.1110535579", mood: "entry.2114681781", plus: "entry.612052950", minus: "entry.1161177612", prog: "entry.639770771", msg: "entry.398536791", want: "entry.637650258", xok: "entry.266767246", day: "" }; // msg：Googleフォームに「カエデ キイに伝えたい事」の段落欄を足したら、その entry.数字 をここに入れる（空のあいだは送らない） // entry.12345 の形で入れる
 var START_DATE = "";   // 3週間の初日 例 2026-12-15（空なら、最初に書いた日から数える）
 
 // ---- ストレージ（使えなくても動く）----
@@ -155,8 +155,19 @@ var QS = [
     lo: "0 全くない", hi: "5 とてもある",
     eg: "例：目標に関係することを、1つやった／考えた／準備した。目標がまだ決まっていない日は、「なし」で大丈夫です。" },
   { key: "msg", type: "text", title: "カエデ キイに伝えたい事（任意）",
-    eg: "何かある時や、キイから質問が投げかけられた時に、書いてもらえると嬉しいです。ご意見をいただき、やり方を変えていけたらなと思っています。直接のお返事は、少人数なので、できる場合とできない場合があります。皆さんに聞いてみたい事があれば、ここに書いてもらえたら、運営が、名前を出さずに聞いてみます。書かない日は、そのままで大丈夫です。" }
+    eg: "・この会のやり方や、雰囲気について、伝えたい事\n・皆さんに聞いてみてほしい質問（朝に、名前を出さずに、運営が聞きます）\nどちらも、あれば、で大丈夫です。書かない日は、そのままで。お返事は、できる場合とできない場合があります。" }
 ];
+
+// 最初の2日間だけ、質問を2つ増やす（EXTRA_UNTIL を過ぎると、自動で消える）
+var EXTRA_UNTIL = "2026-12-23";
+if (today() <= EXTRA_UNTIL) {
+  QS.splice(4, 0,
+    { key: "want", type: "text", title: "この会で、どうしていたいですか？（任意）",
+      eg: "例：見るだけがいい／雑談もしたい／悩みを話したい／しんどい時に反応がほしい／その日による。複数OK、自由に書いてもOKです。" },
+    { key: "xok", type: "text", title: "運営が、毎日17時に、Xで会の事を書く事について（任意）",
+      eg: "書く内容は、2通りです。【全員がOKの時】会の様子（名前・人数・皆さんの言葉は出しません）と、運営の気持ち。【1人でも嫌な時】運営の取り組みだけ。OK／嫌／どちらでも、で答えてください。" }
+  );
+}
 
 var $ = function (id) { return document.getElementById(id); };
 var screens = ["s-intro", "s-home", "s-q", "s-done", "s-trend"];
@@ -221,11 +232,6 @@ function renderQ() {
     ta.oninput = function () { cur.ans[q.key] = ta.value; $("q-next").disabled = !ta.value.trim(); };
     body.appendChild(ta);
   }
-  if (q.key === "msg" && today() <= "2026-12-24") {
-    var x = document.createElement("p"); x.className = "note";
-    x.textContent = "【最初の数日のお願い】次の2つを、ここに書いてください（空白でもOK）。①この会で、どうしていたいか（見るだけがいい／雑談もしたい／悩みを話したい／しんどい時に反応がほしい／その日による、など。複数OK。自由に書いてもOK）②運営が、毎日17時にXで会の事を書く事について（OK／嫌）。名前・人数・皆さんの言葉は出しません。1人でも嫌な時は、運営の取り組みだけを書きます。";
-    body.appendChild(x);
-  }
   if (q.eg) { var e = document.createElement("p"); e.className = "eg"; e.textContent = q.eg; body.appendChild(e); }
   var has = (q.type === "scale") ? (typeof val === "number") : !!(typeof val === "string" && val.trim());
   $("q-next").disabled = !has;
@@ -240,8 +246,8 @@ $("q-pass").onclick = function () { cur.ans[QS[cur.i].key] = null; advance(); };
 $("q-back").onclick = function () { if (cur.i === 0) { home(); } else { cur.i--; renderQ(); } };
 
 function finish() {
-  var rec = { date: today(), mood: cur.ans.mood, plus: cur.ans.plus, minus: cur.ans.minus, prog: cur.ans.prog, msg: cur.ans.msg };
-  ["mood", "plus", "minus", "prog", "msg"].forEach(function (k) { if (typeof rec[k] === "undefined") rec[k] = null; });
+  var rec = { date: today(), mood: cur.ans.mood, plus: cur.ans.plus, minus: cur.ans.minus, prog: cur.ans.prog, msg: cur.ans.msg, want: cur.ans.want, xok: cur.ans.xok };
+  ["mood", "plus", "minus", "prog", "msg", "want", "xok"].forEach(function (k) { if (typeof rec[k] === "undefined") rec[k] = null; });
   hist.push(rec); lsSet("kiroku_hist", JSON.stringify(hist));
   send(rec);
   var answered = ["mood", "plus", "minus", "prog"].filter(function (k) { return rec[k] !== null && rec[k] !== ""; }).length;
@@ -256,7 +262,7 @@ function send(rec) {
   if (!FORM_URL) return;
   var fd = new FormData();
   var put = function (k, v) { if (ENTRY[k]) fd.append(ENTRY[k], v === null || typeof v === "undefined" ? "" : String(v)); };
-  put("nick", nick); put("mood", rec.mood); put("plus", rec.plus); put("minus", rec.minus); put("prog", rec.prog); put("msg", rec.msg); put("day", rec.date);
+  put("nick", nick); put("mood", rec.mood); put("plus", rec.plus); put("minus", rec.minus); put("prog", rec.prog); put("msg", rec.msg); put("want", rec.want); put("xok", rec.xok); put("day", rec.date);
   try {
     if (!(navigator.sendBeacon && navigator.sendBeacon(FORM_URL, fd))) throw 0;
   } catch (e) {

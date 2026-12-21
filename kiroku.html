@@ -123,7 +123,7 @@ footer { font-size: 0.8rem; color: var(--muted); line-height: 1.8; }
     <div id="trend-chart"></div>
     <div class="legend">
       <span><span class="sw" style="background:var(--accent)"></span>気分の平均</span>
-      <span><span class="sw" style="background:#c08a2e"></span>取り組めた度合い</span>
+      <span><span class="sw" style="background:#c08a2e"></span>決めた事の様子</span>
     </div>
     <ul class="hist" id="trend-list"></ul>
     <p class="note">これは、書いた数字と言葉をならべただけで、診断ではありません。何が原因かまでは、これだけでは分かりません。</p>
@@ -151,9 +151,15 @@ var QS = [
     eg: "「どんな場面で、どんな気持ちになったか」を、1行で書いてください。例：夕方、1人でお茶を飲んだ時、ほっとした。／友達から返事が来て、嬉しかった。／散歩して、悪くなかった。ない日は「なし」で大丈夫です。" },
   { key: "minus", type: "text", title: "今日、マイナスの気持ちになった場面",
     eg: "「どんな場面で、どんな気持ちになったか」を、1行で書いてください。例：夜、1人になった時、不安になった。／作業中に呼ばれて、イライラした。ない日は「なし」で大丈夫です。" },
-  { key: "prog", type: "scale", title: "自分で決めた事に、今日、どのくらい取り組めましたか？",
-    lo: "0 取り組めなかった", hi: "5 しっかり取り組めた",
-    eg: "進んだかどうかではなく、今日、決めた事にどのくらい取り組めたか、です。毎日同じ事でも、昨日と同じ点数でも、大丈夫です。お休みした日や、目標がまだ決まっていない日は、「なし」で大丈夫です。"},
+  { key: "prog", type: "choice", title: "自分で決めた事は、今日、どうでしたか？",
+    opts: [
+      { v: 5, t: "できた" },
+      { v: 4, t: "少しできた" },
+      { v: 3, t: "やろうと思って、やろうとした" },
+      { v: 2, t: "できなかった。「まぁいいや」と思えた" },
+      { v: 1, t: "できなかった。自分を責めた" }
+    ],
+    eg: "一番近いものを、1つ選んでください。毎日同じ事でも、昨日と同じ選び方で、大丈夫です。お休みした日や、目標がまだ決まっていない日は、下の「なし・分からない」を押してください。"},
   { key: "msg", type: "text", title: "カエデ キイに伝えたい事（任意）",
     eg: "・この会のやり方や、雰囲気について、伝えたい事\n・皆さんに聞いてみてほしい質問（朝に、名前を出さずに、キイが聞きます）\nどちらも、あれば、で大丈夫です。書かない日は、そのままで。いただいた声は、全部、読んでいます。その上で、反映できる所は、できるだけ反映したいと思っています。皆さんに相談として、投げかける事もあります。（誰の意見か、は伝えません。）" }
 ];
@@ -226,6 +232,13 @@ function renderQ() {
     body.appendChild(sc);
     var ends = document.createElement("div"); ends.className = "ends";
     ends.innerHTML = "<span>" + q.lo + "</span><span>" + q.hi + "</span>"; body.appendChild(ends);
+  } else if (q.type === "choice") {
+    q.opts.forEach(function (o) {
+      var b = document.createElement("button"); b.className = "num" + (val === o.v ? " on" : ""); b.textContent = o.t;
+      b.style.textAlign = "left"; b.style.padding = "10px 14px"; b.style.fontSize = "0.95rem"; b.style.fontWeight = "500";
+      b.onclick = function () { cur.ans[q.key] = o.v; renderQ(); };
+      body.appendChild(b);
+    });
   } else {
     var ta = document.createElement("textarea"); ta.value = (typeof val === "string") ? val : "";
     ta.setAttribute("aria-label", q.title); ta.maxLength = 300;
@@ -233,7 +246,7 @@ function renderQ() {
     body.appendChild(ta);
   }
   if (q.eg) { var e = document.createElement("p"); e.className = "eg"; e.textContent = q.eg; body.appendChild(e); }
-  var has = (q.type === "scale") ? (typeof val === "number") : !!(typeof val === "string" && val.trim());
+  var has = (q.type === "scale" || q.type === "choice") ? (typeof val === "number") : !!(typeof val === "string" && val.trim());
   $("q-next").disabled = !has;
   $("q-next").textContent = (cur.i === QS.length - 1) ? "置く" : "次へ";
   $("q-back").hidden = false;
@@ -306,7 +319,7 @@ function chart(days) {
   var n = days.length, iw = W - L - R, ih = H - T - B;
   var x = function (i) { return L + (n === 1 ? iw / 2 : (iw * i) / (n - 1)); };
   var y = function (v) { return T + ih - (ih * v) / 5; };
-  var s = '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="気分と取り組めた度合いの推移">';
+  var s = '<svg class="chart" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="気分と決めた事の様子の推移">';
   for (var g = 0; g <= 5; g++) {
     s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(g) + '" y2="' + y(g) + '" stroke="var(--line)" stroke-width="1"/>';
     s += '<text x="' + (L - 6) + '" y="' + (y(g) + 4) + '" font-size="11" text-anchor="end" fill="var(--muted)">' + g + "</text>";

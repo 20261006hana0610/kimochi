@@ -221,6 +221,11 @@ function renderQ() {
     ta.oninput = function () { cur.ans[q.key] = ta.value; $("q-next").disabled = !ta.value.trim(); };
     body.appendChild(ta);
   }
+  if (q.key === "msg" && today() <= "2026-12-24") {
+    var x = document.createElement("p"); x.className = "note";
+    x.textContent = "【最初の数日のお願い】次の2つを、ここに書いてください（空白でもOK）。①この会で、どうしていたいか（見るだけがいい／雑談もしたい／その日による、など）②運営が、毎日17時にXで会の事を書く事について（OK／嫌）。名前・人数・皆さんの言葉は出しません。1人でも嫌な時は、運営の取り組みだけを書きます。";
+    body.appendChild(x);
+  }
   if (q.eg) { var e = document.createElement("p"); e.className = "eg"; e.textContent = q.eg; body.appendChild(e); }
   var has = (q.type === "scale") ? (typeof val === "number") : !!(typeof val === "string" && val.trim());
   $("q-next").disabled = !has;

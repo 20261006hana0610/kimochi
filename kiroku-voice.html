@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>カエデ キイに伝えたい事</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap">
+<style>
+:root {
+  --bg: #fff6f4; --surface: #ffffff; --fg: #4a3b44; --muted: #7d6b73; --line: #f1d6dd;
+  --accent: #d9607b; --accent-fg: #ffffff;
+  --font: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #111817; --surface: #19221f; --fg: #e4ecea; --muted: #9db0ac; --line: #2d3b38; --accent: #7fc4bc; --accent-fg: #0c1513; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font); line-height: 1.8; font-size: 16px;
+  margin: 0; padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+h1 { font-size: 1.4rem; line-height: 1.4; margin: 0; font-weight: 700; }
+p { margin: 0; }
+.muted { color: var(--muted); font-size: 0.9rem; line-height: 1.7; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; padding: 22px; box-shadow: 0 6px 18px rgba(228,112,139,.12); display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+label { font-weight: 700; font-size: 0.95rem; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn { background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 999px; padding: 14px 24px; font-weight: 700; min-height: 52px; }
+.btn[disabled] { opacity: 0.45; cursor: default; }
+input[type=text], textarea {
+  font: inherit; width: 100%; background: var(--surface); color: var(--fg);
+  border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; line-height: 1.6;
+}
+textarea { min-height: 140px; resize: vertical; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section id="s-form" class="card">
+    <h1>カエデ キイに伝えたい事</h1>
+    <p class="muted">やり方や雰囲気について、聞いてみてほしい質問、なんでも大丈夫です。<br>書きたい事だけ、書いてください。</p>
+    <p class="muted">いただいた声は、全部、読んでいます。その上で、反映できる所は、できるだけ反映したいと思っています。皆さんに相談として、投げかける事もあります。（誰の意見か、は伝えません。）</p>
+    <label for="msg">伝えたい事</label>
+    <textarea id="msg" aria-label="伝えたい事"></textarea>
+    <label for="nick">お名前（任意）</label>
+    <input type="text" id="nick" maxlength="20" placeholder="オープンチャットでのお名前（空でも大丈夫です）" autocomplete="off">
+    <button class="btn" id="go" disabled>送る</button>
+  </section>
+  <section id="s-done" class="card" hidden>
+    <h1>届きました</h1>
+    <p>ありがとうございます。読ませていただきます。</p>
+    <button class="btn" id="again">もう1つ書く</button>
+  </section>
+</main>
+<script>
+var FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLScxktX6HJn7uRpK6NyxTRXW3T_TdQ1o90th73C27vrfTOe_Eg/formResponse";
+var ENTRY = { nick: "entry.1110535579", msg: "entry.398536791" };
+function $(id) { return document.getElementById(id); }
+try { var saved = localStorage.getItem("kiroku_nick"); if (saved) $("nick").value = saved; } catch (e) {}
+$("msg").addEventListener("input", function () { $("go").disabled = !$("msg").value.trim(); });
+$("go").addEventListener("click", function () {
+  var v = $("msg").value.trim();
+  if (!v) return;
+  var fd = new FormData();
+  fd.append(ENTRY.nick, $("nick").value.trim());
+  fd.append(ENTRY.msg, v);
+  try {
+    if (!(navigator.sendBeacon && navigator.sendBeacon(FORM_URL, fd))) throw 0;
+  } catch (e) {
+    try { fetch(FORM_URL, { method: "POST", mode: "no-cors", body: fd }); } catch (e2) {}
+  }
+  $("s-form").hidden = true; $("s-done").hidden = false;
+});
+$("again").addEventListener("click", function () {
+  $("msg").value = ""; $("go").disabled = true;
+  $("s-done").hidden = true; $("s-form").hidden = false;
+});
+</script>
+</body>
+</html>
